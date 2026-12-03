@@ -14,7 +14,7 @@
   <a href="https://github.com/stevensun1005/ulti360-downloads/releases/download/v0.14.1-beta.1/ulti360-macOS-arm64.zip">⬇️ Download for Mac</a>
 </h3>
 
-[**First match in 4 steps →**](#first-match) · [**Install notes →**](#download) · [FAQ](#faq) · **English** · [中文](README.zh-CN.md)
+[**First match in 4 steps →**](#first-match) · [**Install notes →**](#download) · [FAQ](#faq) · [Where it is heading](#roadmap) · **English** · [中文](README.zh-CN.md)
 
 </div>
 
@@ -180,7 +180,7 @@ Every version and its files are on the [Releases](https://github.com/stevensun10
 <details>
 <summary>Which cameras work?</summary>
 
-DJI 360 cameras that record dual-lens `.OSV` files. Mount the camera raised and fixed near the middle of a sideline.
+DJI 360 cameras that record dual-lens `.OSV` files. Mount the camera raised and fixed near the middle of a sideline. Other cameras, such as a phone or an ordinary camera on the sideline, are planned but not in the app yet: see [Where it is heading](#roadmap).
 
 </details>
 
@@ -233,6 +233,28 @@ Yes, from 0.13 on: the [ulti360 License](LICENSE-ulti360.md) allows any use of o
 
 </details>
 
+## <a id="roadmap"></a>Where it is heading
+
+ulti360 started as a tool for one 360° camera on the sideline. This is where it is going. These are plans, not promises: **none of the new uses or steps below is in the app or in UltiZ yet.** The rules in the last point already hold today and will not change.
+
+- **For every team that records its own games.** That can be a 360° camera as today, or a phone or an ordinary camera on the sideline, fixed or panning, indoors or outdoors. The plan is for the app to open any video, such as a phone's MP4, not only a day of 360° clips.
+- **For livestreamed and broadcast games, to study other teams.** See how a team plays (its offensive sets, what it runs right after the pull, its defences, who its main handlers are, where the disc goes) and prepare for an opponent before you meet. The match file for a game between two other teams would go to your team's UltiZ, filed under the team you are studying, and never count among your own games or in your team's stats. The other teams' players are known only by their numbers, and what you scout stays private to your team.
+- **What the app has to learn to see, one step at a time.** First, find the disc in every frame. Then find the field's lines and corners in every frame, so positions become metres on the field even when the camera pans or zooms (drawing the field by hand stays as the fallback and the check). Then every pass: who threw to whom, from where to where, and how it ended. Finally, recognise each player through the whole game. Each step is tested on games the app has never seen, separately for each kind of video (360°, a phone or ordinary camera, broadcast), and the next step starts only after that. The first step, finding the disc, is in progress.
+- **What does not change.** Anything the app finds is a suggestion until you confirm it, and it never turns into a player's stats on its own (the auto points described above stay marked auto). Processing stays on your computer, and ulti360 uploads no video. Analysing a game you can watch, on your own computer, for your own team's preparation, is not the same as using it to train ulti360's models. The models that go into the app are trained only on footage whose owner allows it; the research models further down learned from other people's games and are not used in the app.
+
+## <a id="research"></a>Research, not in the app yet
+
+These are things we have built and measured in research. They came before the step-by-step plan above; the disc detector now in progress for its first step is a new one and does not use these research weights. **None of them is in the app you can download today:** the app does not detect the disc, read numbers or identify players, and the exported score still uses only the goals you confirmed. Unless an item says otherwise, the figures come from other people's games that were not used for training; they are research results, not the app's accuracy. None of them has been measured on our own camera's footage yet; **Label by hand** in the app collects the labels for that.
+
+- **Jersey numbers read from video.** 16 small windows are cut from each person box; a read counts when at least 3 windows agree on the same 1-2 digit number at confidence 0.9 or more, and a person needs 2 agreeing reads before the number counts. On the indoor benchmark (81 readable numbers, 27 players) it read 36 right and 1 wrong and named 18 players; the more conservative rule (confidence 0.99) read 28 right and 0 wrong and named 16 players. On 211 readable crops from other games: 107 right, 5 wrong, plus 7 false reads where there was no number. Players with no number get a steady letter label (such as "Light B"); a letter can move between teammates, a number never does.
+- **The disc, and who has it.** On broadcasts it had not seen, at threshold 0.5, it finds about 55% of the discs at about 51% precision. About half the discs are still missed, and the "who has the disc" label is built on it, so that is not reliable either. It has not been run on 360 footage yet.
+- **Goals marked without a scoreboard.** Only the disc and the players are used. A catch, then the disc stays dead (held still or set down, no throws) for at least 8 seconds while players walk: the goal is marked at the catch, and the team that held the disc is the scoring team. On a 15.5-minute broadcast of another game (panning camera; the on-screen score used only as the answer key, never as input) it found 8 of 12 real goals and got the scoring team right on 6 of those 8. It missed 4, and made 1 false mark (probably one of the missed goals, marked 9 seconds late). Marks fell 0.3 to 8 seconds before the score changed (median 2.7 s) and 1-3 seconds after the catch seen by eye. On a 2-minute clip inside it, both goals were found, with no misses and no false goals. The limit is the disc detector: a goal where the disc was never seen is missed. This is one stretch, a small sample, and every goal would still need a person to confirm it. It is also not a held-out result: the disc detector was trained on frames of the same broadcast, some inside the scored 15.5 minutes, and the rules were tuned on the 2-minute clip inside it, so expect less on a game it has not seen.
+- **Field drawn by hand for 360 recordings.** The app already lets you draw the field by hand (see Field above). For 360 recordings we do not do automatic floor-line detection (we tried it and it picked up wrong lines). The plan is to use your hand-drawn field to decide who is on court when telling players apart; that step is only planned and not built yet.
+
+## Research models
+
+The three models behind this research (a disc detector, a jersey-number reader and a person re-identification embedding) are published as a **pre-release** at the [indoor-models-2026-11-22 release](https://github.com/stevensun1005/ulti360-downloads/releases/tag/indoor-models-2026-11-22). They are research weights only, and **the app does not use them**. They were fine-tuned on other people's public indoor ultimate game videos; those videos, frames and labels are not distributed. The disc and number weights start from Apache-2.0 models; the re-identification weights start from pre-trained weights that allow non-commercial research only, so they are for non-commercial research only. All three were trained on third-party videos; for commercial use, retrain on your own footage. On games it had not seen, the re-identification embedding's most similar other crop is the same person 83.7% of the time (76.2% for the original model), so use it only to suggest, because merging automatically makes too many wrong merges. Full benchmarks and licences: [MODELS.en.md](https://github.com/stevensun1005/ulti360-downloads/releases/download/indoor-models-2026-11-22/MODELS.en.md).
+
 ## Development and verification
 
 The app's own source code is not public. What this repository does publish is the build recipe and source records for the FFmpeg that ships with it, so anyone can rebuild that FFmpeg:
@@ -254,19 +276,6 @@ bash build/build.sh <platform>
 - Functional, signing and source-delivery checks are not a legal certification, nor a measure of match-recognition accuracy.
 
 Details: [ffmpeg/README.md](ffmpeg/README.md).
-
-## <a id="research"></a>Research, not in the app yet
-
-These are things we have built and measured in research. **None of them is in the app you can download today:** the app does not detect the disc, read numbers or identify players, and the exported score still uses only the goals you confirmed. Unless an item says otherwise, the figures come from other people's games that were not used for training; they are research results, not the app's accuracy. None of them has been measured on our own camera's footage yet; **Label by hand** in the app collects the labels for that.
-
-- **Jersey numbers read from video.** 16 small windows are cut from each person box; a read counts when at least 3 windows agree on the same 1-2 digit number at confidence 0.9 or more, and a person needs 2 agreeing reads before the number counts. On the indoor benchmark (81 readable numbers, 27 players) it read 36 right and 1 wrong and named 18 players; the more conservative rule (confidence 0.99) read 28 right and 0 wrong and named 16 players. On 211 readable crops from other games: 107 right, 5 wrong, plus 7 false reads where there was no number. Players with no number get a steady letter label (such as "Light B"); a letter can move between teammates, a number never does.
-- **The disc, and who has it.** On broadcasts it had not seen, at threshold 0.5, it finds about 55% of the discs at about 51% precision. About half the discs are still missed, and the "who has the disc" label is built on it, so that is not reliable either. It has not been run on 360 footage yet.
-- **Goals marked without a scoreboard.** Only the disc and the players are used. A catch, then the disc stays dead (held still or set down, no throws) for at least 8 seconds while players walk: the goal is marked at the catch, and the team that held the disc is the scoring team. On a 15.5-minute broadcast of another game (panning camera; the on-screen score used only as the answer key, never as input) it found 8 of 12 real goals and got the scoring team right on 6 of those 8. It missed 4, and made 1 false mark (probably one of the missed goals, marked 9 seconds late). Marks fell 0.3 to 8 seconds before the score changed (median 2.7 s) and 1-3 seconds after the catch seen by eye. On a 2-minute clip inside it, both goals were found, with no misses and no false goals. The limit is the disc detector: a goal where the disc was never seen is missed. This is one stretch, a small sample, and every goal would still need a person to confirm it. It is also not a held-out result: the disc detector was trained on frames of the same broadcast, some inside the scored 15.5 minutes, and the rules were tuned on the 2-minute clip inside it, so expect less on a game it has not seen.
-- **Field drawn by hand for 360 recordings.** The app already lets you draw the field by hand (see Field above). For 360 recordings we do not do automatic floor-line detection (we tried it and it picked up wrong lines). The plan is to use your hand-drawn field to decide who is on court when telling players apart; that step is only planned and not built yet.
-
-## Research models
-
-The three models behind this research (a disc detector, a jersey-number reader and a person re-identification embedding) are published as a **pre-release** at the [indoor-models-2026-11-22 release](https://github.com/stevensun1005/ulti360-downloads/releases/tag/indoor-models-2026-11-22). They are research weights only, and **the app does not use them**. They were fine-tuned on other people's public indoor ultimate game videos; those videos, frames and labels are not distributed. The disc and number weights start from Apache-2.0 models; the re-identification weights start from pre-trained weights that allow non-commercial research only, so they are for non-commercial research only. All three were trained on third-party videos; for commercial use, retrain on your own footage. On games it had not seen, the re-identification embedding's most similar other crop is the same person 83.7% of the time (76.2% for the original model), so use it only to suggest, because merging automatically makes too many wrong merges. Full benchmarks and licences: [MODELS.en.md](https://github.com/stevensun1005/ulti360-downloads/releases/download/indoor-models-2026-11-22/MODELS.en.md).
 
 ## Licence and third-party software
 
